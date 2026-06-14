@@ -1,0 +1,29 @@
+rules:
+  - id: no-sql-injection
+    patterns:
+      - pattern: $DB->query("..." . $INPUT)
+    message: "Possible SQL injection"
+    languages: [php]
+    severity: ERROR
+
+  - id: no-hardcoded-secrets
+    patterns:
+      - pattern: $password = "..."
+    message: "Hardcoded secret detected"
+    languages: [php]
+    severity: WARNING
+
+  - id: no-hardcoded-api-url
+    patterns:
+      - pattern: |
+          $URL = "http://...";
+    message: "URL hardcodée détectée — utiliser une variable d'environnement"
+    languages: [generic]
+    severity: WARNING
+
+  - id: no-var-dump
+    patterns:
+      - pattern: var_dump(...)
+    message: "var_dump() ne doit pas être en production"
+    languages: [php]
+    severity: WARNING
