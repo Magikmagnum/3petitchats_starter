@@ -47,13 +47,13 @@ const useAnalyse = () => {
             const { croquette, ...parametre } = data;
 
             const response = await axios.post(
-                "http://15.188.23.24:8642/api/v1/analyse/" + croquette,
+                `${process.env.REACT_APP_API_URL}/analyse/` + croquette,
                 {
                     race: parametre.race,
                     stade: parametre.stade,
                     activite: parametre.activite,
                     morphologie: parametre.morphologie,
-                    sterilite: parametre.sterilite,
+                    sterilite: parametre.sterilite === "true",
                 },
                 {
                     headers: {

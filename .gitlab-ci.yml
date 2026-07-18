@@ -1,0 +1,183 @@
+# Pipeline GitLab CI/CD — NicePet / moteur nutritionnel
+#
+# Déclenché sur toute merge request et sur les branches protégées `dev` et `main`.
+# 4 étapes bloquantes : lint -> security -> quality -> test (gate de couverture 92%).
+# Voir CONTRIBUTING.md pour les règles de branches, BACKLOG_GITLAB.md pour les issues
+# associées à chaque job (#51-#58).
+
+stages:
+  - lint
+  - security
+  - quality
+  - test
+
+variables:
+  COVERAGE_MIN: "92"
+  PHP_DIR: "php"
+  REACT_DIR: "reactJs"
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+default:
+  interruptible: true
+
+# ---------------------------------------------------------------------------
+# LINT
+# ---------------------------------------------------------------------------
+
+php:lint:
+  stage: lint
+  image: php:8.1-cli
+  script:
+    - find $PHP_DIR/src -name "*.php" -print0 | xargs -0 -n1 php -l
+  rules:
+    - changes:
+        - php/**/*
+
+react:lint:
+  stage: lint
+  image: node:18
+  cache:
+    key: react-npm-${CI_COMMIT_REF_SLUG}
+    paths:
+      - $REACT_DIR/node_modules/
+  before_script:
+    - cd $REACT_DIR
+    - npm ci
+  script:
+    - npm run lint
+  rules:
+    - changes:
+        - reactJs/**/*
+
+# ---------------------------------------------------------------------------
+# SECURITY — secrets, dépendances, motifs dangereux (issues #26, #29, #30, #42, #53)
+# ---------------------------------------------------------------------------
+
+secrets:gitleaks:
+  stage: security
+  image: zricethezav/gitleaks:latest
+  script:
+    - gitleaks detect --source=. --config=.gitleaks.toml --redact -v
+  allow_failure: false
+
+sast:semgrep:
+  stage: security
+  image: semgrep/semgrep:latest
+  script:
+    - semgrep scan --config=.semgrep.yml --error --strict
+  allow_failure: false
+
+php:audit:
+  stage: security
+  image: composer:2
+  script:
+    - cd $PHP_DIR
+    - composer audit --no-interaction
+  rules:
+    - changes:
+        - php/composer.lock
+
+react:audit:
+  stage: security
+  image: node:18
+  script:
+    - cd $REACT_DIR
+    - npm audit --audit-level=high
+  rules:
+    - changes:
+        - reactJs/package-lock.json
+
+# ---------------------------------------------------------------------------
+# QUALITY — analyse statique (issues #39, #45, #54)
+# ---------------------------------------------------------------------------
+
+php:phpstan:
+  stage: quality
+  image: composer:2
+  before_script:
+    - cd $PHP_DIR
+    - composer install --no-interaction --prefer-dist
+  script:
+    - composer phpstan
+  rules:
+    - changes:
+        - php/**/*
+
+react:typecheck:
+  stage: quality
+  image: node:18
+  cache:
+    key: react-npm-${CI_COMMIT_REF_SLUG}
+    paths:
+      - $REACT_DIR/node_modules/
+  before_script:
+    - cd $REACT_DIR
+    - npm ci
+  script:
+    - npx tsc --noEmit
+  rules:
+    - changes:
+        - reactJs/**/*
+
+# ---------------------------------------------------------------------------
+# TEST — tests unitaires + gate de couverture 92% (issues #40, #41, #47, #48, #55)
+# ---------------------------------------------------------------------------
+
+php:test:
+  stage: test
+  image: php:8.1-cli
+  before_script:
+    - apt-get update -yqq && apt-get install -yqq git unzip libzip-dev zlib1g-dev
+    - pecl install pcov && docker-php-ext-enable pcov
+    - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+    - cd $PHP_DIR && composer install --no-interaction --prefer-dist
+  script:
+    - cd $PHP_DIR
+    - vendor/bin/phpunit --coverage-clover=coverage/clover.xml --coverage-cobertura=coverage/cobertura.xml --coverage-text --colors=never
+    - php ../scripts/check-coverage.php coverage/clover.xml $COVERAGE_MIN
+  coverage: '/^\s*Lines:\s*\d+\.\d+\%/'
+  artifacts:
+    when: always
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: php/coverage/cobertura.xml
+    paths:
+      - php/coverage/
+    expire_in: 30 days
+  rules:
+    - changes:
+        - php/**/*
+
+react:test:
+  stage: test
+  image: node:18
+  cache:
+    key: react-npm-${CI_COMMIT_REF_SLUG}
+    paths:
+      - $REACT_DIR/node_modules/
+  before_script:
+    - cd $REACT_DIR
+    - npm ci
+  script:
+    # coverageThreshold.global doit être fixé à 92 dans jest.config.ts (issue #48) ;
+    # jest échoue nativement le job si la couverture mesurée passe sous ce seuil.
+    - npm run test:coverage -- --ci --coverageReporters=text --coverageReporters=cobertura
+  coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
+  artifacts:
+    when: always
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: reactJs/coverage/cobertura-coverage.xml
+    paths:
+      - reactJs/coverage/
+    expire_in: 30 days
+  rules:
+    - changes:
+        - reactJs/**/*

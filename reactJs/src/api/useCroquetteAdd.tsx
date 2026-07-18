@@ -8,7 +8,6 @@ const useCroquetteAdd = () => {
 
     // Fonction de soumission du formulaire
     const send = async (marque: string, croquette: string) => {
-        console.log(marque, croquette);
         try {
             // Les données à envoyer dans la requête POST
             const data = {
@@ -25,7 +24,7 @@ const useCroquetteAdd = () => {
             };
 
             // Effectue une requête POST vers l'API des chats
-            const response = await axios.post('http://15.188.23.24:8642/api/v1/croquette/motion', data);
+            const response = await axios.post(`${process.env.REACT_APP_API_URL}/croquette/motion`, data);
 
             if (response.status === 201) {
                 // Chat ajouté avec succès
