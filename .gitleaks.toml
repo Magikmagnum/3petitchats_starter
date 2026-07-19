@@ -1,0 +1,33 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "anthropic-api-key"
+description = "Anthropic API Key"
+regex = '''sk-ant-[a-zA-Z0-9]{32,}'''
+severity = "CRITICAL"
+
+[[rules]]
+id = "jwt-passphrase"
+description = "JWT Passphrase hardcodée"
+regex = '''JWT_PASSPHRASE=[a-zA-Z0-9]{16,}'''
+severity = "CRITICAL"
+
+[[rules]]
+id = "app-secret"
+description = "Symfony APP_SECRET hardcodé"
+regex = '''APP_SECRET=[a-zA-Z0-9@&]{20,}'''
+severity = "HIGH"
+
+[[rules]]
+id = "database-url-with-password"
+description = "DATABASE_URL avec mot de passe"
+regex = '''mysql://[^:]+:[^@]+@'''
+severity = "HIGH"
+
+[allowlist]
+# Certificats de développement locaux (non production)
+paths = [".*\\.env\\.example", ".*\\.md$", ".*\\.toml$", "php/certificats/.*"]
+commits = [
+  "adc493e0297cbfc0c3fd5ad97097115ac1d09ebc"
+]
