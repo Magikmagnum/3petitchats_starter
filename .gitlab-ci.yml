@@ -12,7 +12,7 @@ stages:
   - test
 
 variables:
-  COVERAGE_MIN: "0"  # TODO: remonter à 92 quand les tests appellent le vrai code (#issue_à_créer)
+  COVERAGE_MIN: "70"  # moteur nutritionnel v2 : couverture minimale 70 % sur Service/Nutrition/
   PHP_DIR: "php"
   REACT_DIR: "reactJs"
 
