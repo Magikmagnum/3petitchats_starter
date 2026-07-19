@@ -1,0 +1,55 @@
+###> PHP / Symfony ###
+php/.env.local
+php/.env.local.php
+php/.env.*.local
+php/config/secrets/prod/prod.decrypt.private.php
+php/public/bundles/
+php/var/
+php/vendor/
+php/vendor
+php/config/jwt/*.pem
+
+# Cache & outils qualité PHP
+php/.phpunit.cache/
+php/.php-cs-fixer.cache
+php/phpstan-result-cache.php
+php/.phpunit.result.cache
+
+# Logs
+*.log
+php/var/log/
+###< PHP / Symfony ###
+
+
+###> Node / React ###
+reactJs/node_modules/
+reactJs/node_modules
+reactJs/.pnp
+reactJs/.pnp.js
+reactJs/coverage/
+reactJs/dist/
+reactJs/build/
+reactJs/.env.local
+reactJs/.env.*.local
+reactJs/README.md
+###< Node / React ###
+
+
+###> OS & IDE ###
+.DS_Store
+Thumbs.db
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+###< OS & IDE ###
+
+
+###> Docker ###
+docker-compose.override.yml
+###< Docker ###
+
+
+###> Secrets ###
+php/translations/lang.fr.yaml
+###< Secrets ###
